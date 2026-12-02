@@ -65,7 +65,14 @@ add_library(
         ultimate_comp/midside_processor.cpp
         ultimate_comp/meter_bank.cpp
         jni_bridge.cpp
-        puncher_jni.cpp)
+        puncher_jni.cpp
+        james/cpthread.c
+        james/jdsp/generalDSP/TwoStageFFTConvolver.c
+        james/jdsp/generalDSP/ArbFIRGen.c
+        james/jdsp/generalDSP/digitalFilters.c
+        james/jdsp/generalDSP/interpolation.c
+        james/jdsp/Effects/eel2/numericSys/FFTConvolver.c
+        james/jdsp/Effects/eel2/numericSys/codelet.c)
 
 # JNI glue, file I/O, and metadata files do not benefit from -O3 loop vectorization;
 # compiling them at -O1 dramatically speeds up multi-ABI builds without affecting DSP throughput.
