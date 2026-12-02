@@ -8,7 +8,12 @@
 #include <algorithm>
 #include <cstring>
 
+#include "james/JamesVacuumTube.h"
+
 #define TAG "AudioEngine"
+
+// Vacuum Tube (gordura) do James DSP: desligado por padrão, id 40
+static std::shared_ptr<JamesVacuumTube> g_jamesVacuum;
 
 AudioEngine::AudioEngine() {
     dspChain_ = std::make_shared<DspChain>();
@@ -25,6 +30,7 @@ AudioEngine::AudioEngine() {
     transientStereoEnhancer_ = std::make_shared<TransientStereoEnhancer>(); transientStereoEnhancer_->setId(10);
     multibandProcessor_ = std::make_shared<MultibandProcessor>(); multibandProcessor_->setId(11);
     irConvolver_ = std::make_shared<IrConvolver>(); irConvolver_->setId(12);
+    g_jamesVacuum = std::make_shared<JamesVacuumTube>(); g_jamesVacuum->setId(40);
     prismaticDyn_ = std::make_shared<PrismaticDyn>(); prismaticDyn_->setId(13);
     neuralTransient_ = std::make_shared<NeuralTransientTextureModule>(); neuralTransient_->setId(15);
     spiffTexture_ = std::make_shared<SpiffTextureModule>(); spiffTexture_->setId(16);
@@ -90,6 +96,7 @@ AudioEngine::AudioEngine() {
     dspChain_->addModule(transientStereoEnhancer_);
     dspChain_->addModule(multibandProcessor_);
     dspChain_->addModule(irConvolver_);
+    dspChain_->addModule(g_jamesVacuum);
     dspChain_->addModule(prismaticDyn_);
     dspChain_->addModule(neuralTransient_);
     dspChain_->addModule(spiffTexture_);

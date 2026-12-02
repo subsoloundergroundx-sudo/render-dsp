@@ -72,7 +72,12 @@ add_library(
         james/jdsp/generalDSP/digitalFilters.c
         james/jdsp/generalDSP/interpolation.c
         james/jdsp/Effects/eel2/numericSys/FFTConvolver.c
-        james/jdsp/Effects/eel2/numericSys/codelet.c)
+        james/jdsp/Effects/eel2/numericSys/codelet.c
+        james/jdsp/generalDSP/generalProg.c
+        james/jdsp/Effects/eel2/numericSys/FilterDesign/generalFdesign.c
+        james/jdsp/Effects/vacuumTube.c
+        james/vacuum_wrapper.c
+        james/JamesVacuumTube.cpp)
 
 # JNI glue, file I/O, and metadata files do not benefit from -O3 loop vectorization;
 # compiling them at -O1 dramatically speeds up multi-ABI builds without affecting DSP throughput.
