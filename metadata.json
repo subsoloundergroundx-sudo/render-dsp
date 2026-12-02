@@ -1,0 +1,8 @@
+{
+  "name": "Render DSP Pro",
+  "description": "Professional mobile audio mastering app with real-time DSP, Oboe audio engine, and OLED-optimized minimalist UI. ",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
