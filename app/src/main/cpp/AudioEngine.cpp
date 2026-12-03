@@ -24,7 +24,7 @@ AudioEngine::AudioEngine() {
     jsfx_ = std::make_shared<JsfxModule>(); jsfx_->setId(9);
     transientStereoEnhancer_ = std::make_shared<TransientStereoEnhancer>(); transientStereoEnhancer_->setId(10);
     multibandProcessor_ = std::make_shared<MultibandProcessor>(); multibandProcessor_->setId(11);
-    irConvolver_ = std::make_shared<IrConvolver>(); irConvolver_->setId(12);
+    irConvolver_ = std::make_shared<JamesConvolver>(); irConvolver_->setId(12);
     prismaticDyn_ = std::make_shared<PrismaticDyn>(); prismaticDyn_->setId(13);
     neuralTransient_ = std::make_shared<NeuralTransientTextureModule>(); neuralTransient_->setId(15);
     spiffTexture_ = std::make_shared<SpiffTextureModule>(); spiffTexture_->setId(16);
@@ -39,6 +39,7 @@ AudioEngine::AudioEngine() {
     puncherOne_ = std::make_shared<puncher::PuncherOneModule>(); puncherOne_->setId(25);
     intensify_ = std::make_shared<intensify::IntensifyModule>(); intensify_->setId(26);
     perfectEnds_ = std::make_shared<perfectends::PerfectEndsModule>(); perfectEnds_->setId(27);
+    bloomMaxPro_ = std::make_shared<BloomMaxProModule>(); bloomMaxPro_->setId(28);
     fftAnalyzer_ = std::make_shared<FFTAnalyzer>(1024, audioSampleRate_);
     tonalBalanceAnalyzer_ = std::make_shared<TonalBalanceAnalyzer>(audioSampleRate_);
     tonalBalanceVisualizer_ = std::make_shared<TonalBalanceVisualizer>(64, static_cast<float>(audioSampleRate_));
@@ -77,6 +78,7 @@ AudioEngine::AudioEngine() {
     puncherOne_->setBypass(true);
     intensify_->setBypass(true);
     perfectEnds_->setBypass(true);
+    bloomMaxPro_->setBypass(true);
 
     dspChain_->addModule(eq_);
     dspChain_->addModule(comp_);
@@ -104,6 +106,7 @@ AudioEngine::AudioEngine() {
     dspChain_->addModule(puncherOne_);
     dspChain_->addModule(intensify_);
     dspChain_->addModule(perfectEnds_);
+    dspChain_->addModule(bloomMaxPro_);
 
     // Set initial chain order to EMPTY: zero processing until user adds modules
     dspChain_->setModuleOrder({});
@@ -527,6 +530,8 @@ bool AudioEngine::exportAudioFile(const std::string& path, int targetSampleRate,
             savedExportStates.push_back({m, 17, vulf->getOversampling(), 1024, 10.0f});
         } else if (auto aln = std::dynamic_pointer_cast<AlignModule>(m)) {
             savedExportStates.push_back({m, 18, 1, 1024, 10.0f});
+        } else if (auto bmp = std::dynamic_pointer_cast<BloomMaxProModule>(m)) {
+            savedExportStates.push_back({m, 28, bmp->getHqRenderMode() ? 1 : 0, 1024, 10.0f});
         }
     };
 
@@ -535,6 +540,7 @@ bool AudioEngine::exportAudioFile(const std::string& path, int targetSampleRate,
     collectModuleState(neuralTransient_);
     collectModuleState(vulfCompressor_);
     collectModuleState(align_);
+    collectModuleState(bloomMaxPro_);
     if (dspChain_) {
         for (const auto& m : dspChain_->getModules()) collectModuleState(m);
     }
@@ -571,6 +577,8 @@ bool AudioEngine::exportAudioFile(const std::string& path, int targetSampleRate,
                     if (auto vulf = std::dynamic_pointer_cast<VulfCompressorModule>(st.mod)) vulf->setOversampling(st.prevOs);
                 } else if (st.pluginId == 18) {
                     if (auto aln = std::dynamic_pointer_cast<AlignModule>(st.mod)) aln->setOfflineRenderMode(false, 1);
+                } else if (st.pluginId == 28) {
+                    if (auto bmp = std::dynamic_pointer_cast<BloomMaxProModule>(st.mod)) bmp->setOfflineRenderMode(false);
                 }
             }
 
@@ -698,6 +706,8 @@ bool AudioEngine::exportAudioFile(const std::string& path, int targetSampleRate,
             if (auto vulf = std::dynamic_pointer_cast<VulfCompressorModule>(st.mod)) vulf->setOversampling(std::min(osFactor, 4));
         } else if (st.pluginId == 18) {
             if (auto aln = std::dynamic_pointer_cast<AlignModule>(st.mod)) aln->setOfflineRenderMode(osFactor > 1, osFactor);
+        } else if (st.pluginId == 28) {
+            if (auto bmp = std::dynamic_pointer_cast<BloomMaxProModule>(st.mod)) bmp->setOfflineRenderMode(true);
         }
     }
 
@@ -1450,6 +1460,7 @@ void AudioEngine::setDspChainOrderWithSlots(const std::vector<int>& order, const
                 case 25: mod = puncherOne_; break;
                 case 26: mod = intensify_; break;
                 case 27: mod = perfectEnds_; break;
+                case 28: mod = bloomMaxPro_; break;
                 default: break;
             }
         } else {
@@ -2239,6 +2250,7 @@ std::shared_ptr<DspModule> AudioEngine::getModuleInstance(int pluginType, int sl
             case 25: return puncherOne_;
             case 26: return intensify_;
             case 27: return perfectEnds_;
+            case 28: return bloomMaxPro_;
             default: return nullptr;
         }
     } else {

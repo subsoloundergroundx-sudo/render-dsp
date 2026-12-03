@@ -28,7 +28,6 @@ add_library(
         RComp.cpp
         StereoImager.cpp FftX.cpp SmartInflator.cpp TransientShaper.cpp
         TransientStereoEnhancer.cpp
-        NonLinearIRConvolver.cpp
         PrismaticDyn.cpp
         V3SpectralEngine.cpp
         NeuralTransientTextureModule.cpp
@@ -43,6 +42,7 @@ add_library(
         PuncherOneDSP.cpp
         IntensifyModule.cpp
         PerfectEndsModule.cpp
+        BloomMaxProModule.cpp
         MultibandDynamics.cpp
         JsfxModule.cpp
         SmartSidechain.cpp
@@ -50,6 +50,13 @@ add_library(
         FFTAnalyzer.cpp
         LufsMeter.cpp
         AudioFileManager.cpp
+        codelet.c
+        libsamplerate/samplerate.c
+        FFTConvolver.c
+        TwoStageFFTConvolver.c
+        JamesVacuumTube.c
+        JdspIrToolbox.c
+        JamesConvolver.cpp
         shine_mp3.c
         CpuAffinityManager.cpp
         TargetManager.cpp

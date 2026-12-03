@@ -1592,61 +1592,12 @@ Java_com_example_DspNative_getMultibandTelemetry(
 }
 
 // ==========================================
-// IR CONVOLVER (Zero-Latency Partitioned FFT Convolver)
+// IR CONVOLVER (James DSP TwoStageFFTConvolver)
 // ==========================================
 
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverBypass(JNIEnv *env, jobject thiz, jboolean bypass) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setBypass(bypass == JNI_TRUE);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverGain(JNIEnv *env, jobject thiz, jfloat gainDb) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setGainDb(gainDb);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverNormalize(JNIEnv *env, jobject thiz, jboolean normalize) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setNormalization(normalize == JNI_TRUE);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverMinPhase(JNIEnv *env, jobject thiz, jboolean minPhase) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setMinimumPhase(minPhase == JNI_TRUE);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverChannelDelay(JNIEnv *env, jobject thiz, jfloat delayLMs, jfloat delayRMs) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setChannelDelay(delayLMs, delayRMs);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverMode(JNIEnv *env, jobject thiz, jint mode) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setMode(mode);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_resetIrConvolverOriginalMode(JNIEnv *env, jobject thiz) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setOriginalMode();
-    }
-}
-
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_example_DspNative_loadIrFromFile(JNIEnv *env, jobject thiz, jstring path) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
+Java_com_example_DspNative_loadIr(JNIEnv *env, jobject thiz, jstring path) {
+    auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
     if (!mod || !path) return JNI_FALSE;
     const char *pathStr = env->GetStringUTFChars(path, nullptr);
     if (!pathStr) return JNI_FALSE;
@@ -1656,190 +1607,144 @@ Java_com_example_DspNative_loadIrFromFile(JNIEnv *env, jobject thiz, jstring pat
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_example_DspNative_loadTrueStereoIrFromFiles(JNIEnv *env, jobject thiz, jstring path1, jstring path2) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    if (!mod || !path1 || !path2) return JNI_FALSE;
-    const char *p1 = env->GetStringUTFChars(path1, nullptr);
-    const char *p2 = env->GetStringUTFChars(path2, nullptr);
-    bool result = false;
-    if (p1 && p2) {
-        result = mod->loadTrueStereoFromFiles(p1, p2);
-    }
-    if (p1) env->ReleaseStringUTFChars(path1, p1);
-    if (p2) env->ReleaseStringUTFChars(path2, p2);
-    return result ? JNI_TRUE : JNI_FALSE;
-}
-
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_example_DspNative_loadIrFromBuffer(
+Java_com_example_DspNative_loadIrRaw(
     JNIEnv *env, jobject thiz,
-    jfloatArray samplesL,
-    jfloatArray samplesR,
-    jfloatArray samplesRL,
-    jfloatArray samplesRR,
-    jint length,
-    jint sampleRate,
-    jint channels,
-    jboolean isTrueStereo,
-    jstring name
+    jstring path, jint sampleRate, jboolean isFloat32, jint channels
 ) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    if (!mod || !samplesL || length <= 0 || env->GetArrayLength(samplesL) < length) return JNI_FALSE;
-
-    std::vector<float> vecL(length);
-    env->GetFloatArrayRegion(samplesL, 0, length, vecL.data());
-
-    std::vector<float> vecR;
-    if (samplesR && env->GetArrayLength(samplesR) >= length) {
-        vecR.resize(length);
-        env->GetFloatArrayRegion(samplesR, 0, length, vecR.data());
-    }
-
-    std::vector<float> vecRL;
-    if (samplesRL && env->GetArrayLength(samplesRL) >= length) {
-        vecRL.resize(length);
-        env->GetFloatArrayRegion(samplesRL, 0, length, vecRL.data());
-    }
-
-    std::vector<float> vecRR;
-    if (samplesRR && env->GetArrayLength(samplesRR) >= length) {
-        vecRR.resize(length);
-        env->GetFloatArrayRegion(samplesRR, 0, length, vecRR.data());
-    }
-
-    std::string nameStr = "Impulse Response";
-    if (name) {
-        const char* n = env->GetStringUTFChars(name, nullptr);
-        if (n) {
-            nameStr = n;
-            env->ReleaseStringUTFChars(name, n);
-        }
-    }
-
-    bool result = mod->loadImpulseResponse(
-        vecL, vecR, vecRL, vecRR, length, sampleRate, channels, isTrueStereo == JNI_TRUE, nameStr
-    );
+    auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
+    if (!mod || !path) return JNI_FALSE;
+    const char *pathStr = env->GetStringUTFChars(path, nullptr);
+    if (!pathStr) return JNI_FALSE;
+    bool result = mod->loadRawPcmFile(pathStr, static_cast<int>(sampleRate), isFloat32 == JNI_TRUE, static_cast<int>(channels));
+    env->ReleaseStringUTFChars(path, pathStr);
     return result ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_example_DspNative_getIrWaveformData(
-    JNIEnv *env, jobject thiz,
-    jfloatArray outMinPeaks,
-    jfloatArray outMaxPeaks,
-    jint numPoints
-) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    if (!mod || !outMinPeaks || !outMaxPeaks || numPoints <= 0) return 0;
-    std::vector<float> minP(numPoints, 0.0f);
-    std::vector<float> maxP(numPoints, 0.0f);
-    int count = mod->getWaveformData(minP.data(), maxP.data(), numPoints);
-    if (count > 0) {
-        env->SetFloatArrayRegion(outMinPeaks, 0, count, minP.data());
-        env->SetFloatArrayRegion(outMaxPeaks, 0, count, maxP.data());
+Java_com_example_DspNative_inspectIrFile(JNIEnv *env, jobject thiz, jstring path, jfloatArray outMeta) {
+    if (!path) return 0;
+    const char *pathStr = env->GetStringUTFChars(path, nullptr);
+    if (!pathStr) return 0;
+
+    int sr = 0;
+    int ch = 0;
+    unsigned int frames = 0;
+    float durationMs = 0.0f;
+    bool suggestedFloat32 = false;
+    int status = JamesConvolver::inspectFile(pathStr, sr, ch, frames, durationMs, suggestedFloat32);
+    env->ReleaseStringUTFChars(path, pathStr);
+
+    if (outMeta && env->GetArrayLength(outMeta) >= 5) {
+        float meta[5] = {
+            static_cast<float>(sr),
+            static_cast<float>(ch),
+            static_cast<float>(frames),
+            durationMs,
+            suggestedFloat32 ? 1.0f : 0.0f
+        };
+        env->SetFloatArrayRegion(outMeta, 0, 5, meta);
     }
-    return count;
+    return status;
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_getIrTelemetry(JNIEnv *env, jobject thiz, jfloatArray outTelemetry) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    if (!mod || !outTelemetry) return;
-    jsize len = env->GetArrayLength(outTelemetry);
-    if (len < 6) return;
-    std::vector<float> tele(len, 0.0f);
-    mod->getTelemetry(tele.data(), len);
-    env->SetFloatArrayRegion(outTelemetry, 0, len, tele.data());
+Java_com_example_DspNative_setIrMode(JNIEnv *env, jobject thiz, jint mode) {
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setMode(static_cast<int>(mode));
+    }
 }
 
-extern "C" JNIEXPORT jint JNICALL
-Java_com_example_DspNative_getIrAcousticEqCurve(JNIEnv *env, jobject thiz, jfloatArray outCurve, jint numBins) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    if (!mod || !outCurve || numBins <= 0) return 0;
-    jsize len = env->GetArrayLength(outCurve);
-    int count = std::min(static_cast<int>(len), numBins);
-    std::vector<float> curve(count, 0.0f);
-    int res = mod->getAcousticEqCurve(curve.data(), count);
-    if (res > 0) {
-        env->SetFloatArrayRegion(outCurve, 0, res, curve.data());
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_setIrBypass(JNIEnv *env, jobject thiz, jboolean bypass) {
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setBypass(bypass == JNI_TRUE);
     }
-    return res;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_setIrDryWet(JNIEnv *env, jobject thiz, jfloat mix) {
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setDryWet(mix);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_setIrGain(JNIEnv *env, jobject thiz, jfloat gainDb) {
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setGainDb(gainDb);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_setIrDelay(JNIEnv *env, jobject thiz, jfloat delayLMs, jfloat delayRMs) {
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setDelay(delayLMs, delayRMs);
+    }
 }
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_DspNative_getIrLoadedName(JNIEnv *env, jobject thiz) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
+    auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
     if (!mod) {
-        return env->NewStringUTF("None");
+        return env->NewStringUTF("Nenhum IR carregado");
     }
     std::string name = mod->getLoadedIrName();
     return env->NewStringUTF(name.c_str());
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverOptimizationMode(JNIEnv *env, jobject thiz, jint mode) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setOptimizationMode(static_cast<IROptimizationMode>(mode));
-    }
+Java_com_example_DspNative_getIrTelemetry(JNIEnv *env, jobject thiz, jfloatArray outTelemetry) {
+    auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
+    if (!mod || !outTelemetry) return;
+    jsize len = env->GetArrayLength(outTelemetry);
+    if (len <= 0) return;
+    std::vector<float> tele(static_cast<size_t>(len), 0.0f);
+    mod->getTelemetry(tele.data(), static_cast<int>(len));
+    env->SetFloatArrayRegion(outTelemetry, 0, len, tele.data());
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverAdvancedWaveConfig(
+Java_com_example_DspNative_setIrProcessingParams(
     JNIEnv *env, jobject thiz,
-    jfloat gainTrimDb,
-    jfloat highPassFreq,
-    jfloat lowPassFreq,
-    jboolean invertPhase,
-    jfloat timeTaperMs,
-    jfloat maxTailMs
+    jint mode, jfloat startCutDb, jfloat endCutDb, jboolean normalize
 ) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        AdvancedWaveConfig cfg;
-        cfg.gainTrimDb = gainTrimDb;
-        cfg.highPassFreq = highPassFreq;
-        cfg.lowPassFreq = lowPassFreq;
-        cfg.invertPhase = (invertPhase == JNI_TRUE);
-        cfg.timeTaperMs = timeTaperMs;
-        cfg.maxTailMs = maxTailMs;
-        mod->setAdvancedWaveConfig(cfg);
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setProcessingParams(static_cast<int>(mode), startCutDb, endCutDb, normalize == JNI_TRUE);
     }
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverSaturationDrive(JNIEnv *env, jobject thiz, jfloat drive) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setSaturationDrive(drive);
+Java_com_example_DspNative_setIrTubeParams(
+    JNIEnv *env, jobject thiz,
+    jboolean enabled, jfloat driveDb, jfloat fatness
+) {
+    if (auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
+        mod->setTubeParams(enabled == JNI_TRUE, driveDb, fatness);
     }
-}
-
-extern "C" JNIEXPORT jfloat JNICALL
-Java_com_example_DspNative_getIrConvolverSaturationDrive(JNIEnv *env, jobject thiz) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    return mod ? mod->getSaturationDrive() : 1.25f;
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_DspNative_setIrConvolverDryWetMix(JNIEnv *env, jobject thiz, jfloat mix) {
-    if (auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr)) {
-        mod->setDryWetMix(mix);
-    }
+Java_com_example_DspNative_getIrTonalCurve(JNIEnv *env, jobject thiz, jfloatArray outDb) {
+    auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
+    if (!mod || !outDb) return;
+    jsize len = env->GetArrayLength(outDb);
+    if (len <= 0) return;
+    std::vector<float> buf(static_cast<size_t>(len), 0.0f);
+    mod->getTonalCurve(buf.data(), static_cast<int>(len));
+    env->SetFloatArrayRegion(outDb, 0, len, buf.data());
 }
 
-extern "C" JNIEXPORT jfloat JNICALL
-Java_com_example_DspNative_getIrConvolverDryWetMix(JNIEnv *env, jobject thiz) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    return mod ? mod->getDryWetMix() : 1.0f;
-}
-
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_example_DspNative_loadNonLinearIrFile(JNIEnv *env, jobject thiz, jstring path) {
-    auto mod = resolveModule<IrConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
-    if (!mod || !path) return JNI_FALSE;
-    const char *pathStr = env->GetStringUTFChars(path, nullptr);
-    if (!pathStr) return JNI_FALSE;
-    bool result = mod->loadImpulseFile(pathStr);
-    env->ReleaseStringUTFChars(path, pathStr);
-    return result ? JNI_TRUE : JNI_FALSE;
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_getIrWaveform(JNIEnv *env, jobject thiz, jfloatArray outMin, jfloatArray outMax) {
+    auto mod = resolveModule<JamesConvolver>(12, audioEngine ? audioEngine->getIrConvolver() : nullptr);
+    if (!mod || !outMin || !outMax) return;
+    jsize len = std::min(env->GetArrayLength(outMin), env->GetArrayLength(outMax));
+    if (len <= 0) return;
+    std::vector<float> bufMin(static_cast<size_t>(len), 0.0f);
+    std::vector<float> bufMax(static_cast<size_t>(len), 0.0f);
+    mod->getWaveform(bufMin.data(), bufMax.data(), static_cast<int>(len));
+    env->SetFloatArrayRegion(outMin, 0, len, bufMin.data());
+    env->SetFloatArrayRegion(outMax, 0, len, bufMax.data());
 }
 
 // ==========================================
@@ -3797,6 +3702,52 @@ Java_com_example_DspNative_getPerfectEndsTelemetry(JNIEnv* env, jobject, jfloatA
         mod->getTelemetry(data[0], data[1], data[2]);
     }
     env->SetFloatArrayRegion(outTelemetry, 0, 3, data);
+}
+
+// ============================================================================
+// BLOOM MAX PRO (Module ID: 28 - Adaptive STFT Spectral Contour & Variance Squash)
+// ============================================================================
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_setBloomMaxProBypass(JNIEnv*, jobject, jboolean bypass) {
+    if (auto mod = resolveModule<BloomMaxProModule>(28, audioEngine ? audioEngine->getBloomMaxPro() : nullptr)) {
+        mod->setBypass(bypass == JNI_TRUE);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_setBloomMaxProParams(
+    JNIEnv*, jobject,
+    jfloat amount,
+    jfloat squash,
+    jfloat tilt,
+    jfloat transientFocus,
+    jfloat targetBlend,
+    jfloat biasLow,
+    jfloat biasLoMid,
+    jfloat biasHiMid,
+    jfloat biasHigh,
+    jboolean hqRenderMode
+) {
+    if (auto mod = resolveModule<BloomMaxProModule>(28, audioEngine ? audioEngine->getBloomMaxPro() : nullptr)) {
+        mod->setParams(
+            amount, squash, tilt, transientFocus, targetBlend,
+            biasLow, biasLoMid, biasHiMid, biasHigh, hqRenderMode == JNI_TRUE
+        );
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_DspNative_getBloomMaxProTelemetry(JNIEnv* env, jobject, jfloatArray outTelemetry) {
+    if (!outTelemetry || env->GetArrayLength(outTelemetry) < 66) return;
+    float data[66] = {0.0f};
+    if (auto mod = resolveModule<BloomMaxProModule>(28, audioEngine ? audioEngine->getBloomMaxPro() : nullptr)) {
+        float energyDeltaDb = 0.0f;
+        float transientActivity = 0.0f;
+        mod->getTelemetry(data, 64, energyDeltaDb, transientActivity);
+        data[64] = energyDeltaDb;
+        data[65] = transientActivity;
+    }
+    env->SetFloatArrayRegion(outTelemetry, 0, 66, data);
 }
 
 

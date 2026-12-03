@@ -210,4 +210,68 @@ class PresetStateManagementTest {
         assertEquals(1.0f, AppState.alignBandStereoPreserve[5], 0.001f)
         assertTrue(AppState.alignBandBypass[5])
     }
+
+    @Test
+    fun testIrConvolverAndBloomMaxProSerializationAndRestore() {
+        AppState.irConvolverBypass = false
+        AppState.irConvolverMode = 2
+        AppState.irDryWetMix = 0.72f
+        AppState.irConvolverGainDb = 3.5f
+        AppState.irConvolverDelayLMs = 4.0f
+        AppState.irConvolverDelayRMs = 8.0f
+        AppState.irProcessingMode = 2
+        AppState.irNormalize = true
+        AppState.irStartCutDb = -48.0f
+        AppState.irEndCutDb = -60.0f
+        AppState.irTubeEnabled = true
+        AppState.irTubeDriveDb = 6.0f
+        AppState.irTubeFatness = 0.45f
+
+        AppState.bloomMaxProBypass = false
+        AppState.bloomAmount = 0.78f
+        AppState.bloomSquash = 0.62f
+        AppState.bloomTilt = -0.25f
+        AppState.bloomTransientFocus = 0.70f
+        AppState.bloomTargetBlend = 0.40f
+        AppState.bloomBiasLow = 0.30f
+        AppState.bloomBiasLoMid = -0.15f
+        AppState.bloomBiasHiMid = 0.20f
+        AppState.bloomBiasHigh = 0.45f
+        AppState.bloomHqRenderMode = true
+
+        val serialized = com.example.project.ProjectSerializer.serializeCurrentState()
+        assertTrue(serialized.contains("\"irConvolver\":"))
+        assertTrue(serialized.contains("\"bloomMaxPro\":"))
+
+        com.example.project.ProjectSerializer.resetToCleanState()
+        assertEquals(1, AppState.irConvolverMode)
+        assertEquals(0.55f, AppState.bloomAmount, 0.001f)
+        assertFalse(AppState.bloomHqRenderMode)
+
+        com.example.project.ProjectSerializer.restoreState("[12, 28]", serialized)
+        assertEquals(listOf(12, 28), AppState.chainOrder.toList())
+        assertEquals(2, AppState.irConvolverMode)
+        assertEquals(0.72f, AppState.irDryWetMix, 0.001f)
+        assertEquals(3.5f, AppState.irConvolverGainDb, 0.001f)
+        assertEquals(4.0f, AppState.irConvolverDelayLMs, 0.001f)
+        assertEquals(8.0f, AppState.irConvolverDelayRMs, 0.001f)
+        assertEquals(2, AppState.irProcessingMode)
+        assertTrue(AppState.irNormalize)
+        assertEquals(-48.0f, AppState.irStartCutDb, 0.001f)
+        assertEquals(-60.0f, AppState.irEndCutDb, 0.001f)
+        assertTrue(AppState.irTubeEnabled)
+        assertEquals(6.0f, AppState.irTubeDriveDb, 0.001f)
+        assertEquals(0.45f, AppState.irTubeFatness, 0.001f)
+
+        assertEquals(0.78f, AppState.bloomAmount, 0.001f)
+        assertEquals(0.62f, AppState.bloomSquash, 0.001f)
+        assertEquals(-0.25f, AppState.bloomTilt, 0.001f)
+        assertEquals(0.70f, AppState.bloomTransientFocus, 0.001f)
+        assertEquals(0.40f, AppState.bloomTargetBlend, 0.001f)
+        assertEquals(0.30f, AppState.bloomBiasLow, 0.001f)
+        assertEquals(-0.15f, AppState.bloomBiasLoMid, 0.001f)
+        assertEquals(0.20f, AppState.bloomBiasHiMid, 0.001f)
+        assertEquals(0.45f, AppState.bloomBiasHigh, 0.001f)
+        assertTrue(AppState.bloomHqRenderMode)
+    }
 }

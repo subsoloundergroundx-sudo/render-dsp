@@ -424,31 +424,27 @@ object AppState {
     val mbProGranular = mutableStateListOf(0.0f, 0.15f, 0.35f)
     val mbProCrunch = mutableStateListOf(0.1f, 0.25f, 0.15f)
 
-    // IR Convolver (NonLinearIRConvolver: Zero-Latency Partitioned FFT + Non-Linear Waveshaper)
+    // IR Convolver (James DSP TwoStageFFTConvolver)
     var irConvolverBypass by mutableStateOf(false)
     var irConvolverGainDb by mutableFloatStateOf(0.0f)
-    var irSaturationDrive by mutableFloatStateOf(1.25f) // Warm Tube / Tape drive (JamesDSP / Beats Pro)
-    var irDryWetMix by mutableFloatStateOf(1.0f)        // 100% Wet default
-    var irConvolverNormalize by mutableStateOf(true)
-    var irConvolverMinPhase by mutableStateOf(false)
+    var irDryWetMix by mutableFloatStateOf(1.0f)
     var irConvolverDelayLMs by mutableFloatStateOf(0.0f)
     var irConvolverDelayRMs by mutableFloatStateOf(0.0f)
     var irConvolverMode by mutableIntStateOf(1) // 0=Mono, 1=Stereo, 2=True Stereo
-    var irLoadedName by mutableStateOf("Lexicon 480L Studio Room")
-    var irLoadedCategory by mutableStateOf("Room")
-    var irLoadedChannels by mutableIntStateOf(2)
-    var irLoadedSampleRate by mutableIntStateOf(48000)
-    var irLoadedLengthMs by mutableFloatStateOf(1200f)
-    var irLoadedLengthSamples by mutableIntStateOf(57600)
-    var irLoadedIsTrueStereo by mutableStateOf(false)
-    var irIsOriginalModeActive by mutableStateOf(false)
-    var irOptimizationMode by mutableIntStateOf(0) // 0=Original, 1=Reduce, 2=Minimum Phase
-    var irWaveGainTrimDb by mutableFloatStateOf(0.0f)
-    var irWaveHighPassFreq by mutableFloatStateOf(0.0f)
-    var irWaveLowPassFreq by mutableFloatStateOf(0.0f)
-    var irWaveInvertPhase by mutableStateOf(false)
-    var irWaveTimeTaperMs by mutableFloatStateOf(0.0f)
-    var irWaveMaxTailMs by mutableFloatStateOf(0.0f)
+    var irLoadedName by mutableStateOf("Nenhum IR carregado")
+    var irLoadedPath by mutableStateOf("")
+    var irLoadedChannels by mutableIntStateOf(0)
+    var irLoadedSampleRate by mutableIntStateOf(0)
+    var irLoadedLengthMs by mutableFloatStateOf(0f)
+    var irLoadedLengthSamples by mutableIntStateOf(0)
+    var irLoadedWasResampled by mutableStateOf(false)
+    var irProcessingMode by mutableIntStateOf(0) // 0=Original, 1=Cortes, 2=Min-Phase (MPS)
+    var irStartCutDb by mutableFloatStateOf(-80.0f)
+    var irEndCutDb by mutableFloatStateOf(-80.0f)
+    var irNormalize by mutableStateOf(false)
+    var irTubeEnabled by mutableStateOf(false)
+    var irTubeDriveDb by mutableFloatStateOf(0.0f)
+    var irTubeFatness by mutableFloatStateOf(0.40f)
 
     // Prismatic Spectral Dynamics State
     var prismaticBypass by mutableStateOf(false)
@@ -665,6 +661,19 @@ object AppState {
     var perfectEndsSoftness by mutableFloatStateOf(0.45f)    // 0.0 .. 1.0
     var perfectEndsStereoWidth by mutableFloatStateOf(1.25f) // 0.0 .. 2.0
     var perfectEndsMix by mutableFloatStateOf(1.0f)          // 0.0 .. 1.0
+
+    // Bloom Max Pro (Module ID: 28 - Adaptive STFT Spectral Contour & Variance Squash)
+    var bloomMaxProBypass by mutableStateOf(false)
+    var bloomAmount by mutableFloatStateOf(0.55f)            // 0.0 .. 1.0
+    var bloomSquash by mutableFloatStateOf(0.40f)            // 0.0 .. 1.0
+    var bloomTilt by mutableFloatStateOf(0.00f)              // -1.0 .. +1.0
+    var bloomTransientFocus by mutableFloatStateOf(0.35f)    // 0.0 .. 1.0
+    var bloomTargetBlend by mutableFloatStateOf(0.55f)       // 0.0 .. 1.0
+    var bloomBiasLow by mutableFloatStateOf(0.00f)           // -1.0 .. +1.0
+    var bloomBiasLoMid by mutableFloatStateOf(0.00f)         // -1.0 .. +1.0
+    var bloomBiasHiMid by mutableFloatStateOf(0.00f)         // -1.0 .. +1.0
+    var bloomBiasHigh by mutableFloatStateOf(0.00f)          // -1.0 .. +1.0
+    var bloomHqRenderMode by mutableStateOf(false)
 
     val alignBandPhaseShift = mutableStateListOf(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f)
     val alignBandDelayMs = mutableStateListOf(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f)
@@ -1080,6 +1089,7 @@ fun createDspModuleState(
         25 -> DspModuleState(25, "Puncher\nOne", Icons.Default.Bolt, bypassed, instanceId = instanceId, slotId = slotId)
         26 -> DspModuleState(26, "Intensify\nDensity", Icons.Default.AutoAwesome, bypassed, instanceId = instanceId, slotId = slotId)
         27 -> DspModuleState(27, "Perfect\nEnds", Icons.Default.AutoFixHigh, bypassed, instanceId = instanceId, slotId = slotId)
+        28 -> DspModuleState(28, "Bloom Max\nPro", Icons.Default.AutoAwesome, bypassed, instanceId = instanceId, slotId = slotId)
         else -> DspModuleState(id, "Plugin\n#$id", Icons.Default.Tune, bypassed, instanceId = instanceId, slotId = slotId)
     }
 
@@ -1221,6 +1231,18 @@ fun createDspModuleState(
             state.params["softness"] = if (useAppStateDefaults) AppState.perfectEndsSoftness else 0.45f
             state.params["stereoWidth"] = if (useAppStateDefaults) AppState.perfectEndsStereoWidth else 1.25f
             state.params["mix"] = if (useAppStateDefaults) AppState.perfectEndsMix else 1.0f
+        }
+        28 -> {
+            state.params["amount"] = if (useAppStateDefaults) AppState.bloomAmount else 0.55f
+            state.params["squash"] = if (useAppStateDefaults) AppState.bloomSquash else 0.40f
+            state.params["tilt"] = if (useAppStateDefaults) AppState.bloomTilt else 0.00f
+            state.params["transientFocus"] = if (useAppStateDefaults) AppState.bloomTransientFocus else 0.35f
+            state.params["targetBlend"] = if (useAppStateDefaults) AppState.bloomTargetBlend else 0.55f
+            state.params["biasLow"] = if (useAppStateDefaults) AppState.bloomBiasLow else 0.00f
+            state.params["biasLoMid"] = if (useAppStateDefaults) AppState.bloomBiasLoMid else 0.00f
+            state.params["biasHiMid"] = if (useAppStateDefaults) AppState.bloomBiasHiMid else 0.00f
+            state.params["biasHigh"] = if (useAppStateDefaults) AppState.bloomBiasHigh else 0.00f
+            state.params["hqRenderMode"] = if (useAppStateDefaults) (if (AppState.bloomHqRenderMode) 1f else 0f) else 0f
         }
     }
     return state
@@ -1523,7 +1545,22 @@ fun MainScreen(context: Context) {
             )
             DspNative.setMultibandBandTape(b, AppState.mbProTapeColor[b], AppState.mbProReelSpeed[b])
         }
-        DspNative.setIrConvolverBypass(AppState.irConvolverBypass)
+        DspNative.setIrBypass(AppState.irConvolverBypass)
+        DspNative.setIrMode(AppState.irConvolverMode)
+        DspNative.setIrDryWet(AppState.irDryWetMix)
+        DspNative.setIrGain(AppState.irConvolverGainDb)
+        DspNative.setIrDelay(AppState.irConvolverDelayLMs, AppState.irConvolverDelayRMs)
+        DspNative.setIrProcessingParams(
+            AppState.irProcessingMode,
+            AppState.irStartCutDb,
+            AppState.irEndCutDb,
+            AppState.irNormalize
+        )
+        DspNative.setIrTubeParams(
+            AppState.irTubeEnabled,
+            AppState.irTubeDriveDb,
+            AppState.irTubeFatness
+        )
         DspNative.setPrismaticBypass(AppState.prismaticBypass)
         DspNative.setNeuralTransientBypass(AppState.neuralTransientBypass)
         DspNative.setSpiffTextureBypass(AppState.spiffTextureBypass)
@@ -1587,6 +1624,19 @@ fun MainScreen(context: Context) {
             AppState.perfectEndsSoftness,
             AppState.perfectEndsStereoWidth,
             AppState.perfectEndsMix
+        )
+        DspNative.setBloomMaxProBypass(AppState.bloomMaxProBypass)
+        DspNative.setBloomMaxProParams(
+            AppState.bloomAmount,
+            AppState.bloomSquash,
+            AppState.bloomTilt,
+            AppState.bloomTransientFocus,
+            AppState.bloomTargetBlend,
+            AppState.bloomBiasLow,
+            AppState.bloomBiasLoMid,
+            AppState.bloomBiasHiMid,
+            AppState.bloomBiasHigh,
+            AppState.bloomHqRenderMode
         )
         syncNativeSignalChain(modules)
     }
@@ -2777,7 +2827,7 @@ fun MainScreen(context: Context) {
                                                                 }
                                                                 12 -> {
                                                                     AppState.irConvolverBypass = bypass
-                                                                    DspNative.setIrConvolverBypass(bypass)
+                                                                    DspNative.setIrBypass(bypass)
                                                                 }
                                                                 13 -> {
                                                                     AppState.prismaticBypass = bypass
@@ -2833,6 +2883,10 @@ fun MainScreen(context: Context) {
                                                                 27 -> {
                                                                     AppState.perfectEndsBypass = bypass
                                                                     DspNative.setPerfectEndsBypass(bypass)
+                                                                }
+                                                                28 -> {
+                                                                    AppState.bloomMaxProBypass = bypass
+                                                                    DspNative.setBloomMaxProBypass(bypass)
                                                                 }
                                                             }
                                                         }
@@ -3221,7 +3275,7 @@ fun MainScreen(context: Context) {
                             9 -> { AppState.jsfxBypass = nextBypass; DspNative.setJsfxBypass(nextBypass) }
                             10 -> { AppState.tseBypass = nextBypass; DspNative.setTSEBypass(nextBypass) }
                             11 -> { AppState.mbProBypass = nextBypass; DspNative.setMultibandBypass(nextBypass) }
-                            12 -> { AppState.irConvolverBypass = nextBypass; DspNative.setIrConvolverBypass(nextBypass) }
+                            12 -> { AppState.irConvolverBypass = nextBypass; DspNative.setIrBypass(nextBypass) }
                             13 -> { AppState.prismaticBypass = nextBypass; DspNative.setPrismaticBypass(nextBypass) }
                             15 -> { AppState.neuralTransientBypass = nextBypass; DspNative.setNeuralTransientBypass(nextBypass) }
                             16 -> { AppState.spiffTextureBypass = nextBypass; DspNative.setSpiffTextureBypass(nextBypass) }
@@ -3236,6 +3290,7 @@ fun MainScreen(context: Context) {
                             25 -> { AppState.puncherBypass = nextBypass; DspNative.setPuncherOneBypass(nextBypass) }
                             26 -> { AppState.intensifyBypass = nextBypass; DspNative.setIntensifyBypass(nextBypass) }
                             27 -> { AppState.perfectEndsBypass = nextBypass; DspNative.setPerfectEndsBypass(nextBypass) }
+                            28 -> { AppState.bloomMaxProBypass = nextBypass; DspNative.setBloomMaxProBypass(nextBypass) }
                         }
                     }
                     PresetManager.markModified()
@@ -4879,7 +4934,7 @@ fun ModuleRack(
                                                     9 -> { AppState.jsfxBypass = module.bypassed; DspNative.setJsfxBypass(module.bypassed) }
                                                     10 -> DspNative.setTSEBypass(module.bypassed)
                                                     11 -> DspNative.setMultibandBypass(module.bypassed)
-                                                    12 -> DspNative.setIrConvolverBypass(module.bypassed)
+                                                    12 -> { AppState.irConvolverBypass = module.bypassed; DspNative.setIrBypass(module.bypassed) }
                                                     13 -> DspNative.setPrismaticBypass(module.bypassed)
                                                     15 -> { AppState.neuralTransientBypass = module.bypassed; DspNative.setNeuralTransientBypass(module.bypassed) }
                                                     16 -> { AppState.spiffTextureBypass = module.bypassed; DspNative.setSpiffTextureBypass(module.bypassed) }
@@ -4893,6 +4948,7 @@ fun ModuleRack(
                                                     25 -> { AppState.puncherBypass = module.bypassed; DspNative.setPuncherOneBypass(module.bypassed) }
                                                     26 -> { AppState.intensifyBypass = module.bypassed; DspNative.setIntensifyBypass(module.bypassed) }
                                                     27 -> { AppState.perfectEndsBypass = module.bypassed; DspNative.setPerfectEndsBypass(module.bypassed) }
+                                                    28 -> { AppState.bloomMaxProBypass = module.bypassed; DspNative.setBloomMaxProBypass(module.bypassed) }
                                                     else -> DspNative.setModuleInstanceBypass(module.id, module.slotId, module.bypassed)
                                                 }
                                             }
@@ -6079,6 +6135,7 @@ fun ExpandedControls(
                 25 -> com.example.ui.components.PuncherOneControls(module = module, occurrenceIndex = occurrenceIndex, modifier = Modifier.fillMaxSize())
                 26 -> com.example.ui.components.IntensifyControls(module = module, occurrenceIndex = occurrenceIndex, modifier = Modifier.fillMaxSize())
                 27 -> com.example.ui.components.PerfectEndsControls(module = module, occurrenceIndex = occurrenceIndex, modifier = Modifier.fillMaxSize())
+                28 -> com.example.ui.components.BloomMaxProControls(module = module, occurrenceIndex = occurrenceIndex, modifier = Modifier.fillMaxSize())
             }
         }
     }

@@ -1,3 +1,47 @@
 <resources>
     <string name="app_name">Render DSP Pro</string>
+    <string name="ir_convolver_title">IR Convolver</string>
+    <string name="ir_convolver_subtitle">James DSP Two-Stage + Tube</string>
+    <string name="ir_load_button">Carregar IR</string>
+    <string name="ir_bypass_label">Bypass</string>
+    <string name="ir_dry_wet_label">Dry / Wet</string>
+    <string name="ir_gain_label">Ganho</string>
+    <string name="ir_mode_label">Modo</string>
+    <string name="ir_mode_mono">Mono</string>
+    <string name="ir_mode_stereo">Stereo</string>
+    <string name="ir_mode_true_stereo">True Stereo</string>
+    <string name="ir_delay_l_label">Delay L</string>
+    <string name="ir_delay_r_label">Delay R</string>
+    <string name="ir_no_file_loaded">Nenhum IR carregado (.wav / .irs)</string>
+    <string name="ir_raw_dialog_title">Formato PCM Cru (.irs sem RIFF)</string>
+    <string name="ir_raw_dialog_message">Este arquivo .irs não possui cabeçalho RIFF/WAV. Informe a taxa de amostragem, formato e canais para carregar:</string>
+    <string name="ir_confirm_load">Carregar</string>
+    <string name="ir_cancel">Cancelar</string>
+
+    <string name="ir_proc_section_title">Extração &amp; Condicionamento (JdspImpResToolbox)</string>
+    <string name="ir_proc_original">Original</string>
+    <string name="ir_proc_trim">Cortes</string>
+    <string name="ir_proc_mps">Min-Phase</string>
+    <string name="ir_normalize_label">Normalizar Pico</string>
+    <string name="ir_start_cut_label">Corte Início</string>
+    <string name="ir_end_cut_label">Corte Fim</string>
+    <string name="ir_profile_title">Assinatura Extraída do Impulso</string>
+    <string name="ir_tube_section_title">Vacuum Tube (Pós-Convolver)</string>
+    <string name="ir_tube_enable_label">Válvula</string>
+    <string name="ir_tube_drive_label">Drive</string>
+    <string name="ir_tube_fatness_label">Gordura</string>
+
+    <string name="bloom_max_pro_title">BLOOM MAX PRO</string>
+    <string name="bloom_max_pro_subtitle">ADAPTIVE SPECTRAL CONTOUR</string>
+    <string name="bloom_hq_label">HQ 2048</string>
+    <string name="bloom_amount_label">AMOUNT</string>
+    <string name="bloom_squash_label">SQUASH</string>
+    <string name="bloom_tilt_label">TILT</string>
+    <string name="bloom_transient_label">TRANSIENT</string>
+    <string name="bloom_target_label">SELF / REF</string>
+    <string name="bloom_bias_section">REGIONAL TONAL BIAS</string>
+    <string name="bloom_bias_low">LOW</string>
+    <string name="bloom_bias_lomid">LO-MID</string>
+    <string name="bloom_bias_himid">HI-MID</string>
+    <string name="bloom_bias_high">HIGH</string>
 </resources>

@@ -1,0 +1,24 @@
+Origem: https://github.com/ThePBone/JamesDSPManager
+Licença: LICENSE_JAMESDSP.txt (confirmar antes de distribuir)
+
+CONVOLVER (núcleo)
+  generalDSP/TwoStageFFTConvolver.c/.h
+  Effects/eel2/numericSys/FFTConvolver.c/.h
+  Effects/eel2/numericSys/codelet.h
+  Effects/convolver1D.c              (glue de carga; referência)
+
+SATURAÇÃO / "GORDURA"
+  Effects/vacuumTube.c
+
+CARGA DE IR (reamostragem e cortes, como o James)
+  dspmanager/jni/main/JdspImpResToolbox.c   (ReadImpulseResponseToFloat, loadAudioFile)
+  samplerate/ (libsamplerate: common.h, samplerate.h/.c, src_linear.c, src_sinc.c)
+
+REFERÊNCIA (não usar direto)
+  jdsp_header.h   (struct JamesDSPLib inteira; só para ver campos)
+
+AINDA FALTA COPIAR PARA COMPILAR
+  Effects/eel2/ns-eel.h          (remover dependências, não copiar o motor)
+  cpthread.h, interpolation.h    (usados por JdspImpResToolbox.c)
+  dr_wav.h / dr_mp3.h / dr_flac.h (já existem no app: dr_wav.h; verificar os outros)
+  generalDSP/digitalFilters.h, fdesign.h (se vacuumTube depender)

@@ -271,46 +271,21 @@ object DspNative {
     external fun setMultibandLimiterParams(ceilingDb: Float, releaseMs: Float, enabled: Boolean)
     external fun setMultibandMasterMix(mix: Float)
 
-    // IR Convolver (Impulse Response Convolver)
-    external fun setIrConvolverBypass(bypass: Boolean)
-    external fun setIrConvolverGain(gainDb: Float)
-    external fun setIrConvolverNormalize(normalize: Boolean)
-    external fun setIrConvolverMinPhase(minPhase: Boolean)
-    external fun setIrConvolverChannelDelay(delayLMs: Float, delayRMs: Float)
-    external fun setIrConvolverMode(mode: Int) // 0=Mono, 1=Stereo, 2=True Stereo
-    external fun resetIrConvolverOriginalMode()
-    external fun loadIrFromFile(path: String): Boolean
-    external fun loadTrueStereoIrFromFiles(path1: String, path2: String): Boolean
-    external fun loadIrFromBuffer(
-        samplesL: FloatArray,
-        samplesR: FloatArray?,
-        samplesRL: FloatArray?,
-        samplesRR: FloatArray?,
-        length: Int,
-        sampleRate: Int,
-        channels: Int,
-        isTrueStereo: Boolean,
-        name: String
-    ): Boolean
-    external fun getIrWaveformData(outMinPeaks: FloatArray, outMaxPeaks: FloatArray, numPoints: Int): Int
-    external fun getIrTelemetry(outTelemetry: FloatArray)
-    external fun getIrAcousticEqCurve(outCurve: FloatArray, numBins: Int): Int
+    // IR Convolver (James DSP TwoStageFFTConvolver)
+    external fun loadIr(path: String): Boolean
+    external fun loadIrRaw(path: String, sampleRate: Int, isFloat32: Boolean, channels: Int): Boolean
+    external fun inspectIrFile(path: String, outMeta: FloatArray): Int
+    external fun setIrMode(mode: Int) // 0=Mono (1x1), 1=Stereo (1x2), 2=True Stereo (2x2 / 2x4x2)
+    external fun setIrBypass(bypass: Boolean)
+    external fun setIrDryWet(mix: Float)
+    external fun setIrGain(gainDb: Float)
+    external fun setIrDelay(delayLMs: Float, delayRMs: Float)
     external fun getIrLoadedName(): String
-    external fun setIrConvolverOptimizationMode(mode: Int) // 0=Original, 1=Reduce, 2=Minimum Phase
-    external fun setIrConvolverAdvancedWaveConfig(
-        gainTrimDb: Float,
-        highPassFreq: Float,
-        lowPassFreq: Float,
-        invertPhase: Boolean,
-        timeTaperMs: Float,
-        maxTailMs: Float
-    )
-    // NonLinearIRConvolver (Harmonic Saturation Waveshaper & Unified .IRS / .WAV)
-    external fun setIrConvolverSaturationDrive(drive: Float)
-    external fun getIrConvolverSaturationDrive(): Float
-    external fun setIrConvolverDryWetMix(mix: Float)
-    external fun getIrConvolverDryWetMix(): Float
-    external fun loadNonLinearIrFile(path: String): Boolean
+    external fun getIrTelemetry(outTelemetry: FloatArray)
+    external fun setIrProcessingParams(mode: Int, startCutDb: Float, endCutDb: Float, normalize: Boolean)
+    external fun setIrTubeParams(enabled: Boolean, driveDb: Float, fatness: Float)
+    external fun getIrTonalCurve(outDb: FloatArray)
+    external fun getIrWaveform(outMin: FloatArray, outMax: FloatArray)
 
     // ==========================================
     // PRISMATIC SPECTRAL DYNAMICS NATIVE BINDINGS
@@ -704,6 +679,24 @@ object DspNative {
         mix: Float
     )
     external fun getPerfectEndsTelemetry(outTelemetry: FloatArray)
+
+    // ========================================================================
+    // BLOOM MAX PRO (Module ID: 28 - Adaptive Spectral Contour & Squash)
+    // ========================================================================
+    external fun setBloomMaxProBypass(bypass: Boolean)
+    external fun setBloomMaxProParams(
+        amount: Float,
+        squash: Float,
+        tilt: Float,
+        transientFocus: Float,
+        targetBlend: Float,
+        biasLow: Float,
+        biasLoMid: Float,
+        biasHiMid: Float,
+        biasHigh: Float,
+        hqRenderMode: Boolean
+    )
+    external fun getBloomMaxProTelemetry(outTelemetry: FloatArray)
 }
 
 

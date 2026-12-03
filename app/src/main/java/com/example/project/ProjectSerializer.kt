@@ -285,6 +285,24 @@ object ProjectSerializer {
         }
         root.put("montarbo", mbProObj)
 
+        // 12: IR Convolver (James DSP TwoStageFFTConvolver + JdspImpResToolbox + VacuumTube)
+        val irObj = JSONObject().apply {
+            put("bypass", AppState.irConvolverBypass)
+            put("mode", AppState.irConvolverMode)
+            put("dryWet", AppState.irDryWetMix.toDouble())
+            put("gainDb", AppState.irConvolverGainDb.toDouble())
+            put("delayLMs", AppState.irConvolverDelayLMs.toDouble())
+            put("delayRMs", AppState.irConvolverDelayRMs.toDouble())
+            put("processingMode", AppState.irProcessingMode)
+            put("startCutDb", AppState.irStartCutDb.toDouble())
+            put("endCutDb", AppState.irEndCutDb.toDouble())
+            put("normalize", AppState.irNormalize)
+            put("tubeEnabled", AppState.irTubeEnabled)
+            put("tubeDriveDb", AppState.irTubeDriveDb.toDouble())
+            put("tubeFatness", AppState.irTubeFatness.toDouble())
+        }
+        root.put("irConvolver", irObj)
+
         // 15: Neural Transient Texture
         val ntObj = JSONObject().apply {
             put("bypass", AppState.neuralTransientBypass)
@@ -478,6 +496,22 @@ object ProjectSerializer {
             put("mix", AppState.perfectEndsMix.toDouble())
         }
         root.put("perfectEnds", perfectEndsObj)
+
+        // 28: Bloom Max Pro
+        val bloomMaxProObj = JSONObject().apply {
+            put("bypass", AppState.bloomMaxProBypass)
+            put("amount", AppState.bloomAmount.toDouble())
+            put("squash", AppState.bloomSquash.toDouble())
+            put("tilt", AppState.bloomTilt.toDouble())
+            put("transientFocus", AppState.bloomTransientFocus.toDouble())
+            put("targetBlend", AppState.bloomTargetBlend.toDouble())
+            put("biasLow", AppState.bloomBiasLow.toDouble())
+            put("biasLoMid", AppState.bloomBiasLoMid.toDouble())
+            put("biasHiMid", AppState.bloomBiasHiMid.toDouble())
+            put("biasHigh", AppState.bloomBiasHigh.toDouble())
+            put("hqRenderMode", AppState.bloomHqRenderMode)
+        }
+        root.put("bloomMaxPro", bloomMaxProObj)
 
         return root.toString(2)
     }
@@ -942,6 +976,42 @@ object ProjectSerializer {
                 }
             }
 
+            // 12: IR Convolver
+            root.optJSONObject("irConvolver")?.let { ir ->
+                AppState.irConvolverBypass = ir.optBoolean("bypass", false)
+                AppState.irConvolverMode = ir.optInt("mode", 1).coerceIn(0, 2)
+                AppState.irDryWetMix = ir.optDouble("dryWet", 1.0).toFloat().coerceIn(0f, 1f)
+                AppState.irConvolverGainDb = ir.optDouble("gainDb", 0.0).toFloat().coerceIn(-12f, 12f)
+                AppState.irConvolverDelayLMs = ir.optDouble("delayLMs", 0.0).toFloat().coerceIn(0f, 200f)
+                AppState.irConvolverDelayRMs = ir.optDouble("delayRMs", 0.0).toFloat().coerceIn(0f, 200f)
+                AppState.irProcessingMode = ir.optInt("processingMode", 0).coerceIn(0, 2)
+                AppState.irStartCutDb = ir.optDouble("startCutDb", -80.0).toFloat().coerceIn(-120f, -6f)
+                AppState.irEndCutDb = ir.optDouble("endCutDb", -80.0).toFloat().coerceIn(-120f, -6f)
+                AppState.irNormalize = ir.optBoolean("normalize", false)
+                AppState.irTubeEnabled = ir.optBoolean("tubeEnabled", false)
+                AppState.irTubeDriveDb = ir.optDouble("tubeDriveDb", 0.0).toFloat().coerceIn(-3f, 12f)
+                AppState.irTubeFatness = ir.optDouble("tubeFatness", 0.40).toFloat().coerceIn(0f, 1f)
+
+                safeNative {
+                    DspNative.setIrBypass(AppState.irConvolverBypass)
+                    DspNative.setIrMode(AppState.irConvolverMode)
+                    DspNative.setIrDryWet(AppState.irDryWetMix)
+                    DspNative.setIrGain(AppState.irConvolverGainDb)
+                    DspNative.setIrDelay(AppState.irConvolverDelayLMs, AppState.irConvolverDelayRMs)
+                    DspNative.setIrProcessingParams(
+                        AppState.irProcessingMode,
+                        AppState.irStartCutDb,
+                        AppState.irEndCutDb,
+                        AppState.irNormalize
+                    )
+                    DspNative.setIrTubeParams(
+                        AppState.irTubeEnabled,
+                        AppState.irTubeDriveDb,
+                        AppState.irTubeFatness
+                    )
+                }
+            }
+
             // 15: Neural Transient Texture
             root.optJSONObject("neuralTransient")?.let { nt ->
                 AppState.neuralTransientBypass = nt.optBoolean("bypass", false)
@@ -1318,6 +1388,37 @@ object ProjectSerializer {
                 }
             }
 
+            if (root.has("bloomMaxPro")) {
+                val bmp = root.getJSONObject("bloomMaxPro")
+                AppState.bloomMaxProBypass = bmp.optBoolean("bypass", false)
+                AppState.bloomAmount = bmp.optDouble("amount", 0.55).toFloat().coerceIn(0f, 1f)
+                AppState.bloomSquash = bmp.optDouble("squash", 0.40).toFloat().coerceIn(0f, 1f)
+                AppState.bloomTilt = bmp.optDouble("tilt", 0.00).toFloat().coerceIn(-1f, 1f)
+                AppState.bloomTransientFocus = bmp.optDouble("transientFocus", 0.35).toFloat().coerceIn(0f, 1f)
+                AppState.bloomTargetBlend = bmp.optDouble("targetBlend", 0.55).toFloat().coerceIn(0f, 1f)
+                AppState.bloomBiasLow = bmp.optDouble("biasLow", 0.00).toFloat().coerceIn(-1f, 1f)
+                AppState.bloomBiasLoMid = bmp.optDouble("biasLoMid", 0.00).toFloat().coerceIn(-1f, 1f)
+                AppState.bloomBiasHiMid = bmp.optDouble("biasHiMid", 0.00).toFloat().coerceIn(-1f, 1f)
+                AppState.bloomBiasHigh = bmp.optDouble("biasHigh", 0.00).toFloat().coerceIn(-1f, 1f)
+                AppState.bloomHqRenderMode = bmp.optBoolean("hqRenderMode", false)
+
+                safeNative {
+                    DspNative.setBloomMaxProBypass(AppState.bloomMaxProBypass)
+                    DspNative.setBloomMaxProParams(
+                        AppState.bloomAmount,
+                        AppState.bloomSquash,
+                        AppState.bloomTilt,
+                        AppState.bloomTransientFocus,
+                        AppState.bloomTargetBlend,
+                        AppState.bloomBiasLow,
+                        AppState.bloomBiasLoMid,
+                        AppState.bloomBiasHiMid,
+                        AppState.bloomBiasHigh,
+                        AppState.bloomHqRenderMode
+                    )
+                }
+            }
+
         } catch (e: Throwable) {
             e.printStackTrace()
         }
@@ -1500,18 +1601,20 @@ object ProjectSerializer {
             AppState.mbProReelSpeed[i] = 1
         }
 
-        // 11: IR Convolver
+        // 12: IR Convolver
         AppState.irConvolverBypass = false
         AppState.irConvolverGainDb = 0.0f
-        AppState.irSaturationDrive = 1.25f
         AppState.irDryWetMix = 1.0f
-        AppState.irConvolverNormalize = true
-        AppState.irConvolverMinPhase = false
         AppState.irConvolverDelayLMs = 0.0f
         AppState.irConvolverDelayRMs = 0.0f
         AppState.irConvolverMode = 1
-        AppState.irOptimizationMode = 0
-        AppState.irWaveGainTrimDb = 0.0f
+        AppState.irProcessingMode = 0
+        AppState.irStartCutDb = -80.0f
+        AppState.irEndCutDb = -80.0f
+        AppState.irNormalize = false
+        AppState.irTubeEnabled = false
+        AppState.irTubeDriveDb = 0.0f
+        AppState.irTubeFatness = 0.40f
 
         // 13: Prismatic Dyn (DSM V3)
         AppState.prismaticBypass = false
@@ -1678,6 +1781,19 @@ object ProjectSerializer {
         AppState.perfectEndsStereoWidth = 1.25f
         AppState.perfectEndsMix = 1.0f
 
+        // 28: Bloom Max Pro
+        AppState.bloomMaxProBypass = false
+        AppState.bloomAmount = 0.55f
+        AppState.bloomSquash = 0.40f
+        AppState.bloomTilt = 0.00f
+        AppState.bloomTransientFocus = 0.35f
+        AppState.bloomTargetBlend = 0.55f
+        AppState.bloomBiasLow = 0.00f
+        AppState.bloomBiasLoMid = 0.00f
+        AppState.bloomBiasHiMid = 0.00f
+        AppState.bloomBiasHigh = 0.00f
+        AppState.bloomHqRenderMode = false
+
         safeNative {
             DspNative.setDspChainOrder(intArrayOf())
             DspNative.setGlobalBypass(false)
@@ -1758,6 +1874,19 @@ object ProjectSerializer {
                 AppState.perfectEndsMix
             )
             DspNative.setPerfectEndsBypass(false)
+            DspNative.setBloomMaxProParams(
+                AppState.bloomAmount,
+                AppState.bloomSquash,
+                AppState.bloomTilt,
+                AppState.bloomTransientFocus,
+                AppState.bloomTargetBlend,
+                AppState.bloomBiasLow,
+                AppState.bloomBiasLoMid,
+                AppState.bloomBiasHiMid,
+                AppState.bloomBiasHigh,
+                AppState.bloomHqRenderMode
+            )
+            DspNative.setBloomMaxProBypass(false)
             DspNative.setTryCompressBypass(false)
             DspNative.setSmartCompBypass(false)
             DspNative.setBlomDynamicsBypass(false)

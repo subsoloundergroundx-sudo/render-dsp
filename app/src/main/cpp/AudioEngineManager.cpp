@@ -10,7 +10,7 @@
 #include "TransientStereoEnhancer.h"
 #include "JsfxModule.h"
 #include "MultibandProcessor.h"
-#include "IrConvolver.h"
+#include "JamesConvolver.h"
 #include "PrismaticDyn.h"
 #include "NeuralTransientTextureModule.h"
 #include "SpiffTextureModule.h"
@@ -24,6 +24,7 @@
 #include "PuncherOneDSP.h"
 #include "IntensifyModule.h"
 #include "PerfectEndsModule.h"
+#include "BloomMaxProModule.h"
 #include "ultimate_comp/ultimate_comp.h"
 #include "SidechainMatrix.h"
 #include <cmath>
@@ -73,7 +74,7 @@ std::shared_ptr<DspModule> AudioEngineManager::initializeDSPContext(int pluginTy
             context = std::make_shared<MultibandProcessor>();
             break;
         case 12: // IR Convolver
-            context = std::make_shared<IrConvolver>();
+            context = std::make_shared<JamesConvolver>();
             break;
         case 13: // Prismatic Dyn
             context = std::make_shared<PrismaticDyn>();
@@ -116,6 +117,9 @@ std::shared_ptr<DspModule> AudioEngineManager::initializeDSPContext(int pluginTy
             break;
         case 27: // Perfect Ends
             context = std::make_shared<perfectends::PerfectEndsModule>();
+            break;
+        case 28: // Bloom Max Pro
+            context = std::make_shared<BloomMaxProModule>();
             break;
         default:
             context = std::make_shared<RComp>();

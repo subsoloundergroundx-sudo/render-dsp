@@ -19,7 +19,7 @@
 #include "TransientStereoEnhancer.h"
 #include "JsfxModule.h"
 #include "MultibandProcessor.h"
-#include "IrConvolver.h"
+#include "JamesConvolver.h"
 #include "PrismaticDyn.h"
 #include "NeuralTransientTextureModule.h"
 #include "SpiffTextureModule.h"
@@ -33,6 +33,7 @@
 #include "PuncherOneDSP.h"
 #include "IntensifyModule.h"
 #include "PerfectEndsModule.h"
+#include "BloomMaxProModule.h"
 #include "FFTAnalyzer.h"
 #include "LookaheadBuffer.h"
 #include "AudioFileManager.h"
@@ -177,7 +178,7 @@ public:
     std::shared_ptr<TransientStereoEnhancer> getTransientStereoEnhancer() { return transientStereoEnhancer_; }
     std::shared_ptr<JsfxModule> getJsfx() { return jsfx_; }
     std::shared_ptr<MultibandProcessor> getMultibandProcessor() { return multibandProcessor_; }
-    std::shared_ptr<IrConvolver> getIrConvolver() { return irConvolver_; }
+    std::shared_ptr<JamesConvolver> getIrConvolver() { return irConvolver_; }
     std::shared_ptr<PrismaticDyn> getPrismaticDyn() { return prismaticDyn_; }
     std::shared_ptr<NeuralTransientTextureModule> getNeuralTransient() { return neuralTransient_; }
     std::shared_ptr<SpiffTextureModule> getSpiffTexture() { return spiffTexture_; }
@@ -192,6 +193,7 @@ public:
     std::shared_ptr<puncher::PuncherOneModule> getPuncherOne() { return puncherOne_; }
     std::shared_ptr<intensify::IntensifyModule> getIntensify() { return intensify_; }
     std::shared_ptr<perfectends::PerfectEndsModule> getPerfectEnds() { return perfectEnds_; }
+    std::shared_ptr<BloomMaxProModule> getBloomMaxPro() { return bloomMaxPro_; }
     std::shared_ptr<DspModule> getModuleInstance(int pluginType, int occurrenceIndex = 0);
 
     // Core Processing Pipeline Structures: FFT Analyzer & Lookahead Buffer
@@ -285,7 +287,7 @@ private:
     std::shared_ptr<TransientStereoEnhancer> transientStereoEnhancer_;
     std::shared_ptr<JsfxModule> jsfx_;
     std::shared_ptr<MultibandProcessor> multibandProcessor_;
-    std::shared_ptr<IrConvolver> irConvolver_;
+    std::shared_ptr<JamesConvolver> irConvolver_;
     std::shared_ptr<PrismaticDyn> prismaticDyn_;
     std::shared_ptr<NeuralTransientTextureModule> neuralTransient_;
     std::shared_ptr<SpiffTextureModule> spiffTexture_;
@@ -300,6 +302,7 @@ private:
     std::shared_ptr<puncher::PuncherOneModule> puncherOne_;
     std::shared_ptr<intensify::IntensifyModule> intensify_;
     std::shared_ptr<perfectends::PerfectEndsModule> perfectEnds_;
+    std::shared_ptr<BloomMaxProModule> bloomMaxPro_;
 
     // Core Pipeline Structures
     std::shared_ptr<FFTAnalyzer> fftAnalyzer_;

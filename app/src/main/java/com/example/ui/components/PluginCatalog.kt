@@ -220,11 +220,11 @@ object PluginCatalog {
             name = "IR Convolver",
             shortCode = "IR-CONV",
             category = PluginCategory.SPATIAL_UTILITY,
-            subtitle = "Zero-Latency Partitioned FFT Convolver",
-            description = "High-performance impulse response convolution engine. Supports Mono, Stereo, and 4-Channel True Stereo (LL, LR, RL, RR) matrix convolution, minimum phase reconstruction, normalization, and millisecond delay alignment.",
+            subtitle = "James DSP Two-Stage FFT Convolver",
+            description = "Convolver partitioned em dois estágios do James DSP (1x1 Mono, 1x2 Stereo e 2x2 / 2x4x2 True Stereo). Importa .wav e .irs com reamostragem automática via libsamplerate.",
             icon = Icons.Default.SurroundSound,
-            badge = "PARTITIONED FFT",
-            features = listOf("Zero-Latency FFT", "True Stereo Matrix", "Min-Phase Transform", "IR Library Manager")
+            badge = "TWO-STAGE FFT",
+            features = listOf("Two-Stage FFT", "Mono / Stereo / True Stereo", "WAV & IRS Import", "libsamplerate SRC")
         ),
         PluginDescriptor(
             id = 13,
@@ -379,6 +379,17 @@ object PluginCatalog {
             icon = Icons.Default.AutoFixHigh,
             badge = "HI-HAT BAND",
             features = listOf("Strict LR4 Band Isolation", "Spectral De-Ring (FFT Hann)", "2x OS Tape Velvet", "Transient Needle Smooth", "Band-Restricted M/S Width")
+        ),
+        PluginDescriptor(
+            id = 28,
+            name = "Bloom Max Pro",
+            shortCode = "BLOOM PRO",
+            category = PluginCategory.EQ_FILTER,
+            subtitle = "Adaptive STFT Spectral Contour & Variance Squash",
+            description = "Escultor tonal inteligente via STFT WOLA com detecção espectral dupla (ataques rápidos + corpo tonal), compressão de variância espectral (Squash), inclinação 1 kHz (Tilt), mistura entre curva natural e auto-memória do áudio, bias em 4 regiões e modo HQ 2048 pontos.",
+            icon = Icons.Default.AutoAwesome,
+            badge = "SPECTRAL AI",
+            features = listOf("WOLA STFT 1024/2048 HQ", "Fast/Slow Dual Envelopes", "Spectral Variance Squash", "1kHz Pivot Tilt + 4-Region Bias", "Auto RMS Energy Compensation", "64-Pt Live Pink Contour HUD")
         )
     )
 

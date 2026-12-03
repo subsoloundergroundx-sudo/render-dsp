@@ -57,7 +57,7 @@ object ModulePresetRepository {
             9 -> jsfxPresets
             10 -> tsePresets
             11 -> montarboPresets
-            12 -> irConvolverPresets
+            12 -> emptyList()
             13 -> v3SpectralPresets
             15 -> neuralTransientPresets
             16 -> spiffTexturePresets
@@ -1740,59 +1740,8 @@ object ModulePresetRepository {
         )
     )
 
-    // ==========================================
-    // 12. IR Convolver Presets
-    // ==========================================
-    val irConvolverPresets = listOf(
-        ModulePreset(
-            name = "Studio Mastering Room A",
-            tag = "Acoustic Space",
-            description = "Ambiente sutil de sala de controle acústica de alto padrão para conferir coesão tridimensional e profundidade natural à master.",
-            apply = {
-                AppState.irConvolverBypass = false
-                AppState.irConvolverGainDb = 0f
-                AppState.irConvolverNormalize = true
-                DspNative.setIrConvolverBypass(false)
-                DspNative.setIrConvolverGain(0f)
-                DspNative.setIrConvolverDryWetMix(0.18f)
-                DspNative.setIrConvolverNormalize(true)
-                activeModulePresets[12] = "Studio Mastering Room A"
-                PresetManager.markModified()
-            }
-        ),
-        ModulePreset(
-            name = "Vintage Plate 140 Silk",
-            tag = "Plate Reverb",
-            description = "Decaimento suave de chapa analógica alemã com difusão sedosa em frequências altas para vocais e instrumentos acústicos.",
-            apply = {
-                AppState.irConvolverBypass = false
-                AppState.irConvolverGainDb = 0f
-                AppState.irConvolverNormalize = true
-                DspNative.setIrConvolverBypass(false)
-                DspNative.setIrConvolverGain(0f)
-                DspNative.setIrConvolverDryWetMix(0.28f)
-                DspNative.setIrConvolverNormalize(true)
-                activeModulePresets[12] = "Vintage Plate 140 Silk"
-                PresetManager.markModified()
-            }
-        ),
-        ModulePreset(
-            name = "Analog Console Preamp IR",
-            tag = "Coloration",
-            description = "Curva de resposta de impulso de console analógico britânico com saturação de transformador e transformações de fase mínima.",
-            apply = {
-                AppState.irConvolverBypass = false
-                AppState.irConvolverGainDb = 0.5f
-                AppState.irConvolverNormalize = true
-                DspNative.setIrConvolverBypass(false)
-                DspNative.setIrConvolverGain(0.5f)
-                DspNative.setIrConvolverDryWetMix(0.40f)
-                DspNative.setIrConvolverNormalize(true)
-                activeModulePresets[12] = "Analog Console Preamp IR"
-                PresetManager.markModified()
-            }
-        )
-    )
+    // 12. IR Convolver: Sem presets nesta etapa (James DSP TwoStageFFTConvolver)
+
 
     // ==========================================
     // 13. V3 Spectral / Prismatic Dynamics Presets
@@ -3246,18 +3195,7 @@ object ModulePresetRepository {
                     AppState.mbProBandBypass[b] = prevBBp[b]
                 }
             }
-            12 -> {
-                val prevBypass = AppState.irConvolverBypass
-                val prevGain = AppState.irConvolverGainDb
-                val prevNorm = AppState.irConvolverNormalize
-                DspNative.withInstance(12, slotId) { preset.apply() }
-                module.bypassed = false
-                module.params["gainDb"] = AppState.irConvolverGainDb
-                module.params["normalize"] = if (AppState.irConvolverNormalize) 1f else 0f
-                AppState.irConvolverBypass = prevBypass
-                AppState.irConvolverGainDb = prevGain
-                AppState.irConvolverNormalize = prevNorm
-            }
+            12 -> Unit
             13 -> {
                 val prevBypass = AppState.prismaticBypass
                 val prevLm = AppState.prismaticLowMidCrossover
